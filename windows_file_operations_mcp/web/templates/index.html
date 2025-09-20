@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1><i class="fas fa-folder-open"></i> Windows File Operations MCP</h1>
+                <div class="header-stats">
+                    <span class="stat">
+                        <i class="fas fa-tools"></i>
+                        {{ server_info.tool_count }} Tools
+                    </span>
+                    <span class="stat" id="connection-status">
+                        <i class="fas fa-circle text-green"></i>
+                        Connected
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="app-nav">
+            <ul class="nav-list">
+                <li><a href="/" class="nav-link active"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="/file-explorer" class="nav-link"><i class="fas fa-folder"></i> File Explorer</a></li>
+                <li><a href="/operations" class="nav-link"><i class="fas fa-cogs"></i> Operations</a></li>
+                <li><a href="/system-info" class="nav-link"><i class="fas fa-info-circle"></i> System Info</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <div class="main-content">
+                <!-- Quick Actions -->
+                <section class="quick-actions">
+                    <h2>Quick Actions</h2>
+                    <div class="action-grid">
+                        <button class="action-btn" onclick="showFileOperations()">
+                            <i class="fas fa-file-plus"></i>
+                            File Operations
+                        </button>
+                        <button class="action-btn" onclick="showDirectoryOperations()">
+                            <i class="fas fa-folder-plus"></i>
+                            Directory Operations
+                        </button>
+                        <button class="action-btn" onclick="showSystemMonitor()">
+                            <i class="fas fa-chart-line"></i>
+                            System Monitor
+                        </button>
+                        <button class="action-btn" onclick="showSafetySettings()">
+                            <i class="fas fa-shield-alt"></i>
+                            Safety Settings
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Server Status -->
+                <section class="server-status">
+                    <h2>Server Status</h2>
+                    <div class="status-grid">
+                        <div class="status-card">
+                            <h3>Safety Mode</h3>
+                            <p class="status-value" id="safety-mode">
+                                {% if server_info.safety_status.strict_mode %}
+                                    <span class="text-green"><i class="fas fa-check-circle"></i> Strict</span>
+                                {% else %}
+                                    <span class="text-yellow"><i class="fas fa-exclamation-triangle"></i> Relaxed</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="status-card">
+                            <h3>Available Tools</h3>
+                            <p class="status-value">{{ server_info.tool_count }}</p>
+                        </div>
+                        <div class="status-card">
+                            <h3>Blocked Paths</h3>
+                            <p class="status-value">{{ server_info.safety_status.blocked_paths_count }}</p>
+                        </div>
+                        <div class="status-card">
+                            <h3>Active Operations</h3>
+                            <p class="status-value" id="active-operations">0</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Recent Activity -->
+                <section class="recent-activity">
+                    <h2>Recent Activity</h2>
+                    <div class="activity-log" id="activity-log">
+                        <p class="no-activity">No recent activity</p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for operations -->
+    <div class="modal" id="operationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Operation</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/websocket.js"></script>
+</body>
+</html>

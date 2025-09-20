@@ -1,15 +1,32 @@
 # Windows File Operations MCP Server
 
-A Model Context Protocol (MCP) server that provides comprehensive Windows file and directory operations through a unified interface. This tool leverages multiple Python libraries to offer object-oriented file handling, advanced Windows-specific operations, and cross-platform compatibility for file system management tasks.
+一个功能强大的Windows文件系统操作MCP服务器，提供统一的接口来执行复杂的文件和目录操作，支持Windows特有的高级功能如ACL权限管理、NTFS压缩和EFS加密。
 
-## Features
+## ✨ 主要特性
 
-- **Basic File Operations**: Create, delete, copy, move, and get metadata for files using pathlib, shutil, and os
-- **Advanced Directory Operations**: Manage complex directory structures with recursive operations
-- **Windows-Specific Features**: Access Windows ACL permissions, NTFS compression, EFS encryption via pywin32
-- **Process Monitoring**: Identify file locks and process relationships using psutil
-- **Safe Operations**: Built-in safety mechanisms with validation, confirmation prompts, and rollback capabilities
-- **Recycle Bin Support**: Safe file deletion using send2trash
+### 🔧 核心功能
+- **完整的文件操作**: 创建、删除（回收站安全删除）、复制、移动、获取详细信息
+- **目录管理**: 创建目录树、递归删除、目录结构展示
+- **Windows深度集成**: ACL权限管理、NTFS压缩控制、EFS加密支持
+- **进程监控**: 文件锁检测、进程文件使用分析
+- **系统监控**: 磁盘空间查询、性能监控
+
+### 🛡️ 安全特性
+- **多层安全保护**: 路径验证、操作权限检查、系统文件保护
+- **智能安全管理器**: 可配置的安全策略、操作确认机制
+- **严格模式**: 生产环境的额外安全保障
+- **批量操作验证**: 大规模操作的安全预检
+
+### 🌐 Web界面
+- **现代化Web界面**: 基于FastAPI和现代前端技术
+- **实时通信**: WebSocket支持的实时操作状态更新
+- **直观操作**: 图形化的文件管理界面
+- **系统监控**: 实时系统状态和性能监控
+
+### ⚡ 高性能
+- **异步操作**: 支持大文件的异步处理和进度跟踪
+- **并发控制**: 可配置的并发限制和资源管理
+- **块传输**: 优化的文件传输机制
 
 ## Libraries Used
 
@@ -66,6 +83,15 @@ windows-file-mcp
 - `proc_file_locks` - Find processes locking files
 - `proc_file_usage` - Analyze process file usage
 - `sys_disk_usage` - Get disk space information
+
+### Async Operations
+- `async_file_create` - Asynchronous file creation with progress tracking
+- `async_file_copy` - Asynchronous file copying for large files
+- `async_file_delete` - Asynchronous file deletion
+- `async_file_hash` - Asynchronous hash computation
+- `async_operation_status` - Get status of async operations
+- `async_operation_cancel` - Cancel running async operations
+- `async_list_operations` - List all active async operations
 
 ## Development
 

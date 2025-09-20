@@ -421,3 +421,156 @@ class SafetyManager:
             "destructive_operations": list(self.DESTRUCTIVE_OPERATIONS),
             "privileged_operations": list(self.PRIVILEGED_OPERATIONS)
         }
+
+    def set_strict_mode(self, strict_mode: bool) -> None:
+        """Set strict mode for safety manager.
+        
+        Args:
+            strict_mode: Whether to enable strict mode
+        """
+        self.strict_mode = strict_mode
+        logger.info(f"Strict mode {'enabled' if strict_mode else 'disabled'}")
+
+    def is_operation_destructive(self, tool_name: str) -> bool:
+        """Check if an operation is considered destructive.
+        
+        Args:
+            tool_name: Name of the tool/operation
+            
+        Returns:
+            True if operation is destructive, False otherwise
+        """
+        return tool_name in self.DESTRUCTIVE_OPERATIONS
+
+    def is_operation_privileged(self, tool_name: str) -> bool:
+        """Check if an operation requires elevated privileges.
+        
+        Args:
+            tool_name: Name of the tool/operation
+            
+        Returns:
+            True if operation requires privileges, False otherwise
+        """
+        return tool_name in self.PRIVILEGED_OPERATIONS
+
+    def get_blocked_paths(self) -> List[str]:
+        """Get list of currently blocked paths.
+        
+        Returns:
+            List of blocked path strings
+        """
+        return list(self.blocked_paths)
+
+    def get_allowed_paths(self) -> List[str]:
+        """Get list of currently allowed paths.
+        
+        Returns:
+            List of allowed path strings
+        """
+        return list(self.allowed_paths)
+
+    def clear_blocked_paths(self) -> int:
+        """Clear all blocked paths.
+        
+        Returns:
+            Number of paths that were cleared
+        """
+        count = len(self.blocked_paths)
+        self.blocked_paths.clear()
+        logger.info(f"Cleared {count} blocked paths")
+        return count
+
+    def clear_allowed_paths(self) -> int:
+        """Clear all allowed paths.
+        
+        Returns:
+            Number of paths that were cleared
+        """
+        count = len(self.allowed_paths)
+        self.allowed_paths.clear()
+        logger.info(f"Cleared {count} allowed paths")
+        return count
+
+    async def validate_batch_operations(self, operations: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Validate a batch of operations for safety.
+        
+        Args:
+            operations: List of operation dictionaries with 'tool_name' and 'arguments'
+            
+        Returns:
+            Dict with validation results for the entire batch
+        """
+        logger.debug(f"Validating batch of {len(operations)} operations")
+        
+        batch_result = {
+            "allowed": True,
+            "total_operations": len(operations),
+            "valid_operations": 0,
+            "invalid_operations": 0,
+            "validation_results": [],
+            "overall_risk_level": "low",
+            "recommendations": []
+        }
+        
+        destructive_count = 0
+        privileged_count = 0
+        system_path_operations = 0
+        
+        for i, operation in enumerate(operations):
+            tool_name = operation.get("tool_name", "")
+            arguments = operation.get("arguments", {})
+            
+            # Validate individual operation
+            validation_result = await self.validate_operation(tool_name, arguments)
+            validation_result["operation_index"] = i
+            batch_result["validation_results"].append(validation_result)
+            
+            if validation_result["allowed"]:
+                batch_result["valid_operations"] += 1
+            else:
+                batch_result["invalid_operations"] += 1
+                batch_result["allowed"] = False
+            
+            # Analyze risk factors
+            if tool_name in self.DESTRUCTIVE_OPERATIONS:
+                destructive_count += 1
+            
+            if tool_name in self.PRIVILEGED_OPERATIONS:
+                privileged_count += 1
+            
+            # Check for system path operations
+            paths_to_check = self._extract_paths_from_arguments(arguments)
+            for path in paths_to_check:
+                if PathValidator.is_protected_path(path):
+                    system_path_operations += 1
+                    break
+        
+        # Determine overall risk level
+        if destructive_count > 5 or privileged_count > 3 or system_path_operations > 0:
+            batch_result["overall_risk_level"] = "high"
+        elif destructive_count > 2 or privileged_count > 1:
+            batch_result["overall_risk_level"] = "medium"
+        
+        # Add recommendations
+        if destructive_count > 0:
+            batch_result["recommendations"].append(
+                f"Batch contains {destructive_count} destructive operations - consider reviewing each carefully"
+            )
+        
+        if privileged_count > 0:
+            batch_result["recommendations"].append(
+                f"Batch contains {privileged_count} operations requiring elevated privileges"
+            )
+        
+        if system_path_operations > 0:
+            batch_result["recommendations"].append(
+                f"Batch contains {system_path_operations} operations on system/protected paths"
+            )
+        
+        if batch_result["overall_risk_level"] == "high":
+            batch_result["recommendations"].append(
+                "High-risk batch detected - strongly recommend manual review before execution"
+            )
+        
+        logger.debug(f"Batch validation completed: {batch_result['valid_operations']}/{batch_result['total_operations']} valid")
+        return batch_result

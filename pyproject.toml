@@ -35,6 +35,13 @@ dependencies = [
     "pywin32>=306; sys_platform == 'win32'",
     "pydantic>=2.0.0",
     "typing-extensions>=4.0.0",
+    "aiofiles>=23.0.0",
+    "watchdog>=3.0.0",
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "websockets>=12.0",
+    "starlette>=0.27.0",
+    "jinja2>=3.1.2",
 ]
 
 [project.optional-dependencies]
@@ -43,6 +50,7 @@ dev = [
     "pytest-asyncio>=0.21.0",
     "pytest-mock>=3.10.0",
     "pytest-cov>=4.0.0",
+    "httpx>=0.25.2",
     "black>=23.0.0",
     "isort>=5.12.0",
     "flake8>=6.0.0",
@@ -54,6 +62,15 @@ test = [
     "pytest-asyncio>=0.21.0",
     "pytest-mock>=3.10.0",
     "pytest-cov>=4.0.0",
+    "httpx>=0.25.2",
+]
+
+web = [
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "websockets>=12.0",
+    "starlette>=0.27.0",
+    "jinja2>=3.1.2",
 ]
 
 [project.urls]
@@ -62,7 +79,8 @@ Repository = "https://github.com/example/windows-file-operations-mcp"
 Issues = "https://github.com/example/windows-file-operations-mcp/issues"
 
 [project.scripts]
-windows-file-mcp = "windows_file_operations_mcp.main:main"
+windows-file-mcp = "windows_file_operations_mcp.main:cli_main"
+windows-file-mcp-web = "windows_file_operations_mcp.web.web_server:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
