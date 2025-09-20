@@ -1,0 +1,28 @@
+{
+  "host": "localhost",
+  "port": 8000,
+  "log_level": "INFO",
+  "log_file": "mcp_server.log",
+  "strict_mode": true,
+  "safety": {
+    "blocked_paths": [
+      "C:\\Windows\\System32\\critical.dll",
+      "C:\\Windows\\Boot"
+    ],
+    "allowed_paths": [
+      "C:\\Users\\%USERNAME%\\Documents",
+      "C:\\Temp"
+    ]
+  },
+  "features": {
+    "enable_windows_specific": true,
+    "enable_process_monitoring": true,
+    "enable_compression": true,
+    "enable_encryption": true
+  },
+  "limits": {
+    "max_file_size_mb": 1024,
+    "max_directory_depth": 50,
+    "process_scan_timeout": 30
+  }
+}
