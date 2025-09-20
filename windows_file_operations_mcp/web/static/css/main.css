@@ -142,6 +142,64 @@ section h2 {
     font-size: 2rem;
 }
 
+/* Fallback icons if FontAwesome fails to load */
+body.fontawesome-fallback .action-btn i.fas.fa-file-plus::before {
+    content: "📄" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .action-btn i.fas.fa-folder-plus::before {
+    content: "📁" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .action-btn i.fas.fa-chart-line::before {
+    content: "📊" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .action-btn i.fas.fa-shield-alt::before {
+    content: "🛡️" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+/* Navigation icons fallback */
+body.fontawesome-fallback .nav-link i.fas.fa-home::before {
+    content: "🏠" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .nav-link i.fas.fa-folder::before {
+    content: "📁" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .nav-link i.fas.fa-cogs::before {
+    content: "⚙️" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .nav-link i.fas.fa-info-circle::before {
+    content: "ℹ️" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+/* Header icons fallback */
+body.fontawesome-fallback .header-content h1 i.fas.fa-folder-open::before {
+    content: "📂" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .stat i.fas.fa-tools::before {
+    content: "🔧" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
+body.fontawesome-fallback .stat i.fas.fa-circle::before {
+    content: "●" !important;
+    font-family: "Segoe UI Emoji", sans-serif !important;
+}
+
 /* Status Grid */
 .status-grid {
     display: grid;

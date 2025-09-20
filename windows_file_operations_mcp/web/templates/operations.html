@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .operations-container {
+            padding: 1rem;
+        }
+        
+        .operation-section {
+            margin-bottom: 2rem;
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .operation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .operation-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .operation-card:hover {
+            border-color: #007bff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .operation-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #007bff;
+        }
+        
+        .operation-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        
+        .operation-desc {
+            color: #666;
+            font-size: 0.875rem;
+        }
+        
+        .active-operations {
+            margin-top: 2rem;
+        }
+        
+        .operation-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .operation-status {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 1rem;
+        }
+        
+        .status-running { background-color: #28a745; }
+        .status-pending { background-color: #ffc107; }
+        .status-error { background-color: #dc3545; }
+        .status-completed { background-color: #6c757d; }
+        
+        .operation-info {
+            flex: 1;
+        }
+        
+        .operation-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: #007bff;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1><i class="fas fa-cogs"></i> 操作中心</h1>
+                <div class="header-stats">
+                    <span class="stat" id="connection-status">
+                        <i class="fas fa-circle text-green"></i>
+                        已连接
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="app-nav">
+            <ul class="nav-list">
+                <li><a href="/" class="nav-link"><i class="fas fa-home"></i> 仪表板</a></li>
+                <li><a href="/file-explorer" class="nav-link"><i class="fas fa-folder"></i> 文件管理</a></li>
+                <li><a href="/operations" class="nav-link active"><i class="fas fa-cogs"></i> 操作中心</a></li>
+                <li><a href="/system-info" class="nav-link"><i class="fas fa-info-circle"></i> 系统信息</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <div class="operations-container">
+                <!-- File Operations -->
+                <div class="operation-section">
+                    <h2><i class="fas fa-file"></i> 文件操作</h2>
+                    <div class="operation-grid">
+                        <div class="operation-card" onclick="showOperation('file_create')">
+                            <div class="operation-icon">
+                                <i class="fas fa-file-plus"></i>
+                            </div>
+                            <div class="operation-title">创建文件</div>
+                            <div class="operation-desc">创建新文件并设置内容</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('file_copy')">
+                            <div class="operation-icon">
+                                <i class="fas fa-copy"></i>
+                            </div>
+                            <div class="operation-title">复制文件</div>
+                            <div class="operation-desc">复制文件到指定位置</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('file_move')">
+                            <div class="operation-icon">
+                                <i class="fas fa-arrows-alt"></i>
+                            </div>
+                            <div class="operation-title">移动文件</div>
+                            <div class="operation-desc">移动或重命名文件</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('file_delete')">
+                            <div class="operation-icon">
+                                <i class="fas fa-trash"></i>
+                            </div>
+                            <div class="operation-title">删除文件</div>
+                            <div class="operation-desc">删除文件到回收站或永久删除</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('file_info')">
+                            <div class="operation-icon">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="operation-title">文件信息</div>
+                            <div class="operation-desc">获取文件详细信息</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('file_compare')">
+                            <div class="operation-icon">
+                                <i class="fas fa-not-equal"></i>
+                            </div>
+                            <div class="operation-title">文件比较</div>
+                            <div class="operation-desc">比较两个文件的差异</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Directory Operations -->
+                <div class="operation-section">
+                    <h2><i class="fas fa-folder"></i> 目录操作</h2>
+                    <div class="operation-grid">
+                        <div class="operation-card" onclick="showOperation('dir_create')">
+                            <div class="operation-icon">
+                                <i class="fas fa-folder-plus"></i>
+                            </div>
+                            <div class="operation-title">创建目录</div>
+                            <div class="operation-desc">创建新目录结构</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('dir_copy')">
+                            <div class="operation-icon">
+                                <i class="fas fa-clone"></i>
+                            </div>
+                            <div class="operation-title">复制目录</div>
+                            <div class="operation-desc">递归复制整个目录树</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('dir_list')">
+                            <div class="operation-icon">
+                                <i class="fas fa-list"></i>
+                            </div>
+                            <div class="operation-title">列出内容</div>
+                            <div class="operation-desc">列出目录中的文件和子目录</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('dir_tree')">
+                            <div class="operation-icon">
+                                <i class="fas fa-sitemap"></i>
+                            </div>
+                            <div class="operation-title">目录树</div>
+                            <div class="operation-desc">显示目录的树形结构</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Windows Operations -->
+                <div class="operation-section">
+                    <h2><i class="fab fa-windows"></i> Windows 特性</h2>
+                    <div class="operation-grid">
+                        <div class="operation-card" onclick="showOperation('win_acl_get')">
+                            <div class="operation-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="operation-title">读取权限</div>
+                            <div class="operation-desc">读取文件或目录的ACL权限</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('win_compress')">
+                            <div class="operation-icon">
+                                <i class="fas fa-compress"></i>
+                            </div>
+                            <div class="operation-title">NTFS压缩</div>
+                            <div class="operation-desc">启用或禁用NTFS压缩</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('win_encrypt')">
+                            <div class="operation-icon">
+                                <i class="fas fa-lock"></i>
+                            </div>
+                            <div class="operation-title">EFS加密</div>
+                            <div class="operation-desc">启用或禁用EFS加密</div>
+                        </div>
+                        
+                        <div class="operation-card" onclick="showOperation('proc_file_locks')">
+                            <div class="operation-icon">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <div class="operation-title">文件锁检测</div>
+                            <div class="operation-desc">查找锁定文件的进程</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Operations -->
+                <div class="operation-section active-operations">
+                    <h2><i class="fas fa-tasks"></i> 活动操作</h2>
+                    <div id="active-operations-list">
+                        <div class="empty" style="text-align: center; padding: 2rem; color: #666;">
+                            <i class="fas fa-check-circle"></i> 暂无活动操作
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Operation Modal -->
+    <div class="modal" id="operationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">操作</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/websocket.js"></script>
+    <script>
+        let mcpInterface;
+        let activeOperations = new Map();
+
+        // Initialize operations center
+        document.addEventListener('DOMContentLoaded', function() {
+            // 等待MCPWebInterface类加载完成
+            if (typeof MCPWebInterface === 'undefined') {
+                setTimeout(function() {
+                    initializeOperationsCenter();
+                }, 500);
+            } else {
+                initializeOperationsCenter();
+            }
+        });
+        
+        function initializeOperationsCenter() {
+            try {
+                mcpInterface = new MCPWebInterface();
+                loadActiveOperations();
+                
+                // Update active operations every 5 seconds
+                setInterval(loadActiveOperations, 5000);
+            } catch (error) {
+                console.error('初始化操作中心失败:', error);
+                // 如果MCPWebInterface不可用，使用基本的API调用
+                mcpInterface = {
+                    executeOperation: async function(toolName, args) {
+                        console.log('执行操作:', toolName, args);
+                        const response = await fetch('/api/tools/execute', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                tool_name: toolName,
+                                arguments: args
+                            })
+                        });
+                        return await response.json();
+                    },
+                    showModal: function(title, content) {
+                        const modal = document.getElementById('operationModal');
+                        const modalTitle = document.getElementById('modal-title');
+                        const modalBody = document.getElementById('modal-body');
+                        
+                        modalTitle.textContent = title;
+                        modalBody.innerHTML = content;
+                        modal.style.display = 'block';
+                    },
+                    closeModal: function() {
+                        const modal = document.getElementById('operationModal');
+                        modal.style.display = 'none';
+                    }
+                };
+                loadActiveOperations();
+                
+                // Update active operations every 5 seconds
+                setInterval(loadActiveOperations, 5000);
+            }
+        }
+
+        function showOperation(operationType) {
+            console.log('点击操作卡片:', operationType); // 调试日志
+            
+            // 检查mcpInterface是否已初始化
+            if (!mcpInterface) {
+                console.error('mcpInterface未初始化');
+                alert('mcpInterface未初始化，请稍后再试');
+                return;
+            }
+            
+            const operations = {
+                // File operations
+                'file_create': {
+                    title: '创建文件',
+                    fields: [
+                        { name: 'path', label: '文件路径', type: 'text', placeholder: 'C:\\path\\to\\file.txt', required: true },
+                        { name: 'content', label: '文件内容', type: 'textarea', placeholder: '输入文件内容...' },
+                        { name: 'exist_ok', label: '允许覆盖已存在的文件', type: 'checkbox' }
+                    ]
+                },
+                'file_copy': {
+                    title: '复制文件',
+                    fields: [
+                        { name: 'source', label: '源文件路径', type: 'text', placeholder: 'C:\\source\\file.txt', required: true },
+                        { name: 'destination', label: '目标路径', type: 'text', placeholder: 'C:\\destination\\file.txt', required: true },
+                        { name: 'overwrite', label: '覆盖已存在的文件', type: 'checkbox' },
+                        { name: 'preserve_metadata', label: '保留元数据', type: 'checkbox', checked: true }
+                    ]
+                },
+                'file_move': {
+                    title: '移动文件',
+                    fields: [
+                        { name: 'source', label: '源文件路径', type: 'text', placeholder: 'C:\\source\\file.txt', required: true },
+                        { name: 'destination', label: '目标路径', type: 'text', placeholder: 'C:\\destination\\file.txt', required: true },
+                        { name: 'overwrite', label: '覆盖已存在的文件', type: 'checkbox' }
+                    ]
+                },
+                'file_delete': {
+                    title: '删除文件',
+                    fields: [
+                        { name: 'path', label: '文件路径', type: 'text', placeholder: 'C:\\path\\to\\file.txt', required: true },
+                        { name: 'use_recycle_bin', label: '移动到回收站', type: 'checkbox', checked: true },
+                        { name: 'force', label: '强制删除（只读文件）', type: 'checkbox' }
+                    ]
+                },
+                'file_info': {
+                    title: '获取文件信息',
+                    fields: [
+                        { name: 'path', label: '文件路径', type: 'text', placeholder: 'C:\\path\\to\\file.txt', required: true },
+                        { name: 'include_windows_info', label: '包含Windows特定信息', type: 'checkbox', checked: true }
+                    ]
+                },
+                'file_compare': {
+                    title: '文件比较',
+                    fields: [
+                        { name: 'file1', label: '第一个文件', type: 'text', placeholder: 'C:\\path\\to\\file1.txt', required: true },
+                        { name: 'file2', label: '第二个文件', type: 'text', placeholder: 'C:\\path\\to\\file2.txt', required: true },
+                        { name: 'compare_content', label: '比较内容', type: 'checkbox', checked: true },
+                        { name: 'compare_metadata', label: '比较元数据', type: 'checkbox' }
+                    ]
+                },
+                // Directory operations
+                'dir_create': {
+                    title: '创建目录',
+                    fields: [
+                        { name: 'path', label: '目录路径', type: 'text', placeholder: 'C:\\path\\to\\directory', required: true },
+                        { name: 'parents', label: '创建父目录', type: 'checkbox', checked: true }
+                    ]
+                },
+                'dir_copy': {
+                    title: '复制目录',
+                    fields: [
+                        { name: 'source', label: '源目录路径', type: 'text', placeholder: 'C:\\source\\directory', required: true },
+                        { name: 'destination', label: '目标路径', type: 'text', placeholder: 'C:\\destination\\directory', required: true },
+                        { name: 'overwrite', label: '覆盖已存在的文件', type: 'checkbox' }
+                    ]
+                },
+                'dir_list': {
+                    title: '列出目录内容',
+                    fields: [
+                        { name: 'path', label: '目录路径', type: 'text', placeholder: 'C:\\path\\to\\directory', required: true },
+                        { name: 'include_hidden', label: '包含隐藏文件', type: 'checkbox' },
+                        { name: 'detailed', label: '详细信息', type: 'checkbox', checked: true }
+                    ]
+                },
+                'dir_tree': {
+                    title: '显示目录树',
+                    fields: [
+                        { name: 'path', label: '目录路径', type: 'text', placeholder: 'C:\\path\\to\\directory', required: true },
+                        { name: 'max_depth', label: '最大深度', type: 'number', value: 3 },
+                        { name: 'include_files', label: '包含文件', type: 'checkbox', checked: true }
+                    ]
+                },
+                // Windows operations
+                'win_acl_get': {
+                    title: '读取ACL权限',
+                    fields: [
+                        { name: 'path', label: '文件或目录路径', type: 'text', placeholder: 'C:\\path\\to\\file', required: true }
+                    ]
+                },
+                'win_compress': {
+                    title: 'NTFS压缩',
+                    fields: [
+                        { name: 'path', label: '文件或目录路径', type: 'text', placeholder: 'C:\\path\\to\\file', required: true },
+                        { name: 'enable', label: '启用压缩', type: 'checkbox', checked: true }
+                    ]
+                },
+                'win_encrypt': {
+                    title: 'EFS加密',
+                    fields: [
+                        { name: 'path', label: '文件或目录路径', type: 'text', placeholder: 'C:\\path\\to\\file', required: true },
+                        { name: 'enable', label: '启用加密', type: 'checkbox', checked: true }
+                    ]
+                },
+                'proc_file_locks': {
+                    title: '文件锁检测',
+                    fields: [
+                        { name: 'file_path', label: '文件路径', type: 'text', placeholder: 'C:\\path\\to\\file.txt', required: true }
+                    ]
+                }
+            };
+
+            const operation = operations[operationType];
+            if (!operation) {
+                console.error('未知操作类型:', operationType);
+                alert('未知操作类型: ' + operationType);
+                return;
+            }
+
+            console.log('显示操作模态框:', operation.title);
+            try {
+                showOperationModal(operation.title, operation.fields, operationType);
+            } catch (error) {
+                console.error('显示操作模态框错误:', error);
+                alert('显示模态框失败: ' + error.message);
+            }
+        }
+
+        function showOperationModal(title, fields, operationType) {
+            let formHTML = '<div class="form-group">';
+            
+            for (const field of fields) {
+                formHTML += `<div class="form-group">`;
+                formHTML += `<label for="${field.name}">${field.label}:</label>`;
+                
+                if (field.type === 'textarea') {
+                    formHTML += `<textarea id="${field.name}" class="form-input" rows="4" placeholder="${field.placeholder || ''}">${field.value || ''}</textarea>`;
+                } else if (field.type === 'checkbox') {
+                    formHTML += `<label><input type="checkbox" id="${field.name}" class="form-checkbox" ${field.checked ? 'checked' : ''}> ${field.label}</label>`;
+                } else {
+                    formHTML += `<input type="${field.type}" id="${field.name}" class="form-input" placeholder="${field.placeholder || ''}" value="${field.value || ''}" ${field.required ? 'required' : ''}>`;
+                }
+                
+                formHTML += '</div>';
+            }
+            
+            formHTML += `
+                <div class="form-group">
+                    <button class="btn btn-primary" onclick="executeOperation('${operationType}')">执行操作</button>
+                    <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+                </div>
+            `;
+            
+            mcpInterface.showModal(title, formHTML);
+        }
+
+        async function executeOperation(operationType) {
+            const formElements = document.querySelectorAll('#modal-body input, #modal-body textarea, #modal-body select');
+            const args = {};
+            
+            for (const element of formElements) {
+                if (element.type === 'checkbox') {
+                    args[element.id] = element.checked;
+                } else if (element.type === 'number') {
+                    args[element.id] = parseInt(element.value) || 0;
+                } else {
+                    args[element.id] = element.value;
+                }
+            }
+            
+            // Validate required fields
+            const requiredFields = document.querySelectorAll('#modal-body input[required]');
+            for (const field of requiredFields) {
+                if (!field.value.trim()) {
+                    alert(`请填写必填字段: ${field.previousElementSibling.textContent.replace(':', '')}`);
+                    field.focus();
+                    return;
+                }
+            }
+            
+            try {
+                const operationId = 'op_' + Date.now();
+                
+                // Add to active operations
+                addActiveOperation(operationId, operationType, args);
+                
+                const result = await mcpInterface.executeOperation(operationType, args);
+                
+                // Update operation status
+                updateOperationStatus(operationId, result.success ? 'completed' : 'error', result);
+                
+                mcpInterface.closeModal();
+                
+                if (result.success) {
+                    alert('操作执行成功');
+                } else {
+                    alert('操作执行失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('操作执行失败: ' + error.message);
+            }
+        }
+
+        function addActiveOperation(id, type, args) {
+            const operation = {
+                id: id,
+                type: type,
+                args: args,
+                status: 'running',
+                startTime: new Date(),
+                progress: 0
+            };
+            
+            activeOperations.set(id, operation);
+            updateActiveOperationsDisplay();
+        }
+
+        function updateOperationStatus(id, status, result = null) {
+            const operation = activeOperations.get(id);
+            if (operation) {
+                operation.status = status;
+                operation.endTime = new Date();
+                operation.result = result;
+                operation.progress = 100;
+                
+                activeOperations.set(id, operation);
+                updateActiveOperationsDisplay();
+                
+                // Remove completed operations after 30 seconds
+                if (status === 'completed' || status === 'error') {
+                    setTimeout(() => {
+                        activeOperations.delete(id);
+                        updateActiveOperationsDisplay();
+                    }, 30000);
+                }
+            }
+        }
+
+        function updateActiveOperationsDisplay() {
+            const container = document.getElementById('active-operations-list');
+            
+            if (activeOperations.size === 0) {
+                container.innerHTML = `
+                    <div class="empty" style="text-align: center; padding: 2rem; color: #666;">
+                        <i class="fas fa-check-circle"></i> 暂无活动操作
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            for (const [id, operation] of activeOperations) {
+                const duration = operation.endTime ? 
+                    Math.round((operation.endTime - operation.startTime) / 1000) + 's' :
+                    Math.round((new Date() - operation.startTime) / 1000) + 's';
+                
+                html += `
+                    <div class="operation-item">
+                        <div class="operation-status status-${operation.status}"></div>
+                        <div class="operation-info">
+                            <div class="operation-title">${operation.type}</div>
+                            <div class="operation-desc">状态: ${getStatusText(operation.status)} | 耗时: ${duration}</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${operation.progress}%"></div>
+                            </div>
+                        </div>
+                        <div class="operation-actions">
+                            <button class="btn btn-sm btn-outline" onclick="showOperationDetails('${id}')" title="详情">
+                                <i class="fas fa-info"></i>
+                            </button>
+                            ${operation.status === 'running' ? 
+                                `<button class="btn btn-sm btn-outline" onclick="cancelOperation('${id}')" title="取消">
+                                    <i class="fas fa-times"></i>
+                                </button>` : ''
+                            }
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'running': '运行中',
+                'pending': '等待中',
+                'completed': '已完成',
+                'error': '错误',
+                'cancelled': '已取消'
+            };
+            return statusMap[status] || status;
+        }
+
+        function showOperationDetails(id) {
+            const operation = activeOperations.get(id);
+            if (!operation) return;
+            
+            const content = `
+                <div class="form-group">
+                    <h4>操作详情</h4>
+                    <p><strong>操作ID:</strong> ${operation.id}</p>
+                    <p><strong>操作类型:</strong> ${operation.type}</p>
+                    <p><strong>状态:</strong> ${getStatusText(operation.status)}</p>
+                    <p><strong>开始时间:</strong> ${operation.startTime.toLocaleString('zh-CN')}</p>
+                    ${operation.endTime ? `<p><strong>结束时间:</strong> ${operation.endTime.toLocaleString('zh-CN')}</p>` : ''}
+                    <p><strong>参数:</strong></p>
+                    <pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px;">${JSON.stringify(operation.args, null, 2)}</pre>
+                    ${operation.result ? `
+                        <p><strong>结果:</strong></p>
+                        <pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px;">${JSON.stringify(operation.result, null, 2)}</pre>
+                    ` : ''}
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+                </div>
+            `;
+            
+            mcpInterface.showModal('操作详情', content);
+        }
+
+        function cancelOperation(id) {
+            if (confirm('确定要取消这个操作吗？')) {
+                updateOperationStatus(id, 'cancelled');
+            }
+        }
+
+        function loadActiveOperations() {
+            // This would normally load from the server
+            // For now, we just update the display
+            updateActiveOperationsDisplay();
+        }
+
+        function closeModal() {
+            mcpInterface.closeModal();
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', (event) => {
+            const modal = document.getElementById('operationModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

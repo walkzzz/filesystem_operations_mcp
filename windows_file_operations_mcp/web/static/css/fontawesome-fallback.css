@@ -1,0 +1,49 @@
+/* FontAwesome本地备用样式 - 简化版图标字体 */
+
+/* 基础FontAwesome样式 */
+.fas {
+    font-family: "Font Awesome 6 Free", "FontAwesome", monospace;
+    font-weight: 900;
+    font-style: normal;
+    font-variant: normal;
+    text-rendering: auto;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    display: inline-block;
+}
+
+/* 使用Unicode字符作为备用图标 */
+.fas.fa-file-plus:before { content: "📄"; font-family: inherit; }
+.fas.fa-folder-plus:before { content: "📁"; font-family: inherit; }
+.fas.fa-chart-line:before { content: "📊"; font-family: inherit; }
+.fas.fa-shield-alt:before { content: "🛡️"; font-family: inherit; }
+.fas.fa-folder-open:before { content: "📂"; font-family: inherit; }
+.fas.fa-tools:before { content: "🛠️"; font-family: inherit; }
+.fas.fa-circle:before { content: "●"; font-family: inherit; }
+.fas.fa-home:before { content: "🏠"; font-family: inherit; }
+.fas.fa-folder:before { content: "📁"; font-family: inherit; }
+.fas.fa-cogs:before { content: "⚙️"; font-family: inherit; }
+.fas.fa-info-circle:before { content: "ℹ️"; font-family: inherit; }
+.fas.fa-check-circle:before { content: "✅"; font-family: inherit; }
+.fas.fa-exclamation-triangle:before { content: "⚠️"; font-family: inherit; }
+.fas.fa-times-circle:before { content: "❌"; font-family: inherit; }
+
+/* 确保图标大小和间距正确 */
+.action-btn .fas {
+    font-size: 2rem;
+    margin-bottom: 8px;
+}
+
+.header-stats .fas,
+.nav-link .fas,
+.status-value .fas {
+    font-size: 1em;
+    margin-right: 4px;
+}
+
+/* 提高字体显示质量 */
+.fas {
+    -webkit-font-feature-settings: "liga";
+    font-feature-settings: "liga";
+}

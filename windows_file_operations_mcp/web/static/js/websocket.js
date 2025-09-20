@@ -1,4 +1,4 @@
-// WebSocket handler for real-time communication
+// WebSocket处理程序，用于实时通信
 
 class WebSocketHandler {
     constructor() {
@@ -15,7 +15,7 @@ class WebSocketHandler {
     init() {
         this.connect();
         
-        // Reconnect on page visibility change
+        // 在页面可见性改变时重新连接
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && !this.isConnected) {
                 this.connect();
@@ -36,7 +36,7 @@ class WebSocketHandler {
             this.operationsWS = new WebSocket(wsUrl);
             
             this.operationsWS.onopen = () => {
-                console.log('Operations WebSocket connected');
+                console.log('操作WebSocket已连接');
                 this.isConnected = true;
                 this.reconnectAttempts = 0;
                 this.updateConnectionStatus(true);
@@ -47,19 +47,19 @@ class WebSocketHandler {
             };
             
             this.operationsWS.onclose = () => {
-                console.log('Operations WebSocket disconnected');
+                console.log('操作WebSocket已断开');
                 this.isConnected = false;
                 this.updateConnectionStatus(false);
                 this.scheduleReconnect();
             };
             
             this.operationsWS.onerror = (error) => {
-                console.error('Operations WebSocket error:', error);
+                console.error('操作WebSocket错误:', error);
                 this.updateConnectionStatus(false);
             };
             
         } catch (error) {
-            console.error('Failed to create operations WebSocket:', error);
+            console.error('创建操作WebSocket失败:', error);
             this.scheduleReconnect();
         }
     }
@@ -72,7 +72,7 @@ class WebSocketHandler {
             this.logsWS = new WebSocket(wsUrl);
             
             this.logsWS.onopen = () => {
-                console.log('Logs WebSocket connected');
+                console.log('日志WebSocket已连接');
             };
             
             this.logsWS.onmessage = (event) => {
@@ -80,15 +80,15 @@ class WebSocketHandler {
             };
             
             this.logsWS.onclose = () => {
-                console.log('Logs WebSocket disconnected');
+                console.log('日志WebSocket已断开');
             };
             
             this.logsWS.onerror = (error) => {
-                console.error('Logs WebSocket error:', error);
+                console.error('日志WebSocket错误:', error);
             };
             
         } catch (error) {
-            console.error('Failed to create logs WebSocket:', error);
+            console.error('创建日志WebSocket失败:', error);
         }
     }
 
@@ -131,32 +131,32 @@ class WebSocketHandler {
     handleToolResult(message) {
         const { request_id, tool_name, result } = message;
         
-        // Update UI based on tool result
+        // 根据工具结果更新UI
         if (window.mcpInterface) {
             if (result.success) {
                 window.mcpInterface.addActivityItem(
-                    `${tool_name} completed successfully`,
+                    `${tool_name} 执行成功`,
                     'success'
                 );
             } else {
                 window.mcpInterface.addActivityItem(
-                    `${tool_name} failed: ${result.message}`,
+                    `${tool_name} 执行失败: ${result.message}`,
                     'error'
                 );
             }
         }
         
-        // Trigger custom event for any listeners
+        // 触发自定义事件给任何监听器
         this.dispatchCustomEvent('toolResult', { request_id, tool_name, result });
     }
 
     handleProgress(message) {
         const { operation_id, current, total, percent_complete, status, message: progressMessage } = message;
         
-        // Update progress in UI
-        console.log(`Progress for ${operation_id}: ${percent_complete}% - ${progressMessage}`);
+        // 更新UI中的进度
+        console.log(`${operation_id}的进度: ${percent_complete}% - ${progressMessage}`);
         
-        // Trigger custom event
+        // 触发自定义事件
         this.dispatchCustomEvent('progress', message);
     }
 
@@ -165,33 +165,33 @@ class WebSocketHandler {
         
         if (window.mcpInterface) {
             window.mcpInterface.addActivityItem(
-                `Operation ${operation_id} cancelled`,
+                `操作 ${operation_id} 已取消`,
                 'warning'
             );
         }
         
-        // Trigger custom event
+        // 触发自定义事件
         this.dispatchCustomEvent('operationCancelled', message);
     }
 
     handleError(message) {
-        console.error('WebSocket error message:', message);
+        console.error('WebSocket错误消息:', message);
         
         if (window.mcpInterface) {
             window.mcpInterface.addActivityItem(
-                `Error: ${message.message}`,
+                `错误: ${message.message}`,
                 'error'
             );
         }
         
-        // Trigger custom event
+        // 触发自定义事件
         this.dispatchCustomEvent('error', message);
     }
 
     handleLogMessage(message) {
         const { level, message: logMessage, timestamp } = message;
         
-        // Add to activity log if it's an important message
+        // 如果是重要消息，添加到活动日志
         if (level === 'error' || level === 'warning') {
             if (window.mcpInterface) {
                 window.mcpInterface.addActivityItem(
@@ -202,11 +202,11 @@ class WebSocketHandler {
             }
         }
         
-        // Trigger custom event
+        // 触发自定义事件
         this.dispatchCustomEvent('logMessage', message);
     }
 
-    executeToolViaWebSocket(toolName, arguments) {
+    executeToolViaWebSocket(toolName, args) {
         if (!this.operationsWS || this.operationsWS.readyState !== WebSocket.OPEN) {
             throw new Error('Operations WebSocket is not connected');
         }
@@ -217,7 +217,7 @@ class WebSocketHandler {
             type: 'execute_tool',
             request_id: requestId,
             tool_name: toolName,
-            arguments: arguments
+            arguments: args
         };
         
         this.operationsWS.send(JSON.stringify(message));
@@ -227,7 +227,7 @@ class WebSocketHandler {
 
     getProgressViaWebSocket(operationId) {
         if (!this.operationsWS || this.operationsWS.readyState !== WebSocket.OPEN) {
-            throw new Error('Operations WebSocket is not connected');
+            throw new Error('操作WebSocket未连接');
         }
         
         const message = {
@@ -240,7 +240,7 @@ class WebSocketHandler {
 
     cancelOperationViaWebSocket(operationId) {
         if (!this.operationsWS || this.operationsWS.readyState !== WebSocket.OPEN) {
-            throw new Error('Operations WebSocket is not connected');
+            throw new Error('操作WebSocket未连接');
         }
         
         const message = {
@@ -255,23 +255,23 @@ class WebSocketHandler {
         const statusElement = document.getElementById('connection-status');
         if (statusElement) {
             if (connected) {
-                statusElement.innerHTML = '<i class="fas fa-circle text-green"></i> Connected';
+                statusElement.innerHTML = '<i class="fas fa-circle text-green"></i> 已连接';
             } else {
-                statusElement.innerHTML = '<i class="fas fa-circle text-red"></i> Disconnected';
+                statusElement.innerHTML = '<i class="fas fa-circle text-red"></i> 已断开';
             }
         }
     }
 
     scheduleReconnect() {
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-            console.log('Max reconnect attempts reached');
+            console.log('已达到最大重连接尝试次数');
             return;
         }
         
         this.reconnectAttempts++;
         const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1); // Exponential backoff
         
-        console.log(`Scheduling reconnect attempt ${this.reconnectAttempts} in ${delay}ms`);
+        console.log(`计划在${delay}ms后进行第${this.reconnectAttempts}次重连接尝试`);
         
         setTimeout(() => {
             if (!this.isConnected) {
@@ -291,7 +291,7 @@ class WebSocketHandler {
         document.dispatchEvent(event);
     }
 
-    // Public methods for external use
+    // 供外部使用的公共方法
     isConnectedToOperations() {
         return this.operationsWS && this.operationsWS.readyState === WebSocket.OPEN;
     }
@@ -310,18 +310,18 @@ class WebSocketHandler {
     }
 }
 
-// Event listeners for WebSocket events
+// WebSocket事件的事件监听器
 document.addEventListener('ws_toolResult', (event) => {
-    console.log('Tool result event:', event.detail);
+    console.log('工具结果事件:', event.detail);
 });
 
 document.addEventListener('ws_progress', (event) => {
-    console.log('Progress event:', event.detail);
+    console.log('进度事件:', event.detail);
 });
 
 document.addEventListener('ws_error', (event) => {
-    console.error('WebSocket error event:', event.detail);
+    console.error('WebSocket错误事件:', event.detail);
 });
 
-// Export for use in other modules
+// 导出供其他模块使用
 window.WebSocketHandler = WebSocketHandler;

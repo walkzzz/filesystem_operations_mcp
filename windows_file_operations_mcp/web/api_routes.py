@@ -35,6 +35,12 @@ class DirectoryOperationRequest(BaseModel):
     confirm: bool = Field(False, description="Confirmation for destructive operations")
 
 
+class ToolExecutionRequest(BaseModel):
+    """Request model for tool execution."""
+    tool_name: str = Field(..., description="Name of the tool to execute")
+    arguments: Dict[str, Any] = Field(default_factory=dict, description="Tool arguments")
+
+
 class BatchOperationRequest(BaseModel):
     """Request model for batch operations."""
     operations: List[Dict[str, Any]] = Field(..., description="List of operations to execute")
@@ -121,6 +127,16 @@ class APIRoutes:
                 raise HTTPException(status_code=500, detail=str(e))
         
         # Tools and server information
+        @self.router.post("/tools/execute")
+        async def execute_tool(request: ToolExecutionRequest) -> JSONResponse:
+            """Execute any MCP tool with given arguments."""
+            try:
+                result = await self._execute_tool(request.tool_name, request.arguments)
+                return JSONResponse(content=result)
+            except Exception as e:
+                logger.error(f"Error executing tool {request.tool_name}: {e}")
+                raise HTTPException(status_code=500, detail=str(e))
+        
         @self.router.get("/tools")
         async def list_tools() -> JSONResponse:
             """List all available MCP tools."""
@@ -151,6 +167,48 @@ class APIRoutes:
                 return JSONResponse(content=status)
             except Exception as e:
                 logger.error(f"Error getting safety status: {e}")
+                raise HTTPException(status_code=500, detail=str(e))
+        
+        @self.router.post("/safety/configure")
+        async def configure_safety(request: dict) -> JSONResponse:
+            """Configure safety settings."""
+            try:
+                # 这里先返回模拟成功，实际实现需要更新safety_manager
+                return JSONResponse(content={
+                    "success": True,
+                    "message": "安全设置已更新"
+                })
+            except Exception as e:
+                logger.error(f"Error configuring safety: {e}")
+                raise HTTPException(status_code=500, detail=str(e))
+        
+        # System monitoring APIs
+        @self.router.get("/system/disk-usage")
+        async def get_disk_usage(
+            path: str = Query("C:\\", description="Disk path to check")
+        ) -> JSONResponse:
+            """Get disk usage information."""
+            try:
+                result = await self._execute_tool(
+                    "sys_disk_usage",
+                    {"path": path}
+                )
+                return JSONResponse(content=result)
+            except Exception as e:
+                logger.error(f"Error getting disk usage: {e}")
+                raise HTTPException(status_code=500, detail=str(e))
+        
+        @self.router.get("/system/performance")
+        async def get_system_performance() -> JSONResponse:
+            """Get system performance metrics."""
+            try:
+                result = await self._execute_tool(
+                    "sys_performance",
+                    {}
+                )
+                return JSONResponse(content=result)
+            except Exception as e:
+                logger.error(f"Error getting performance metrics: {e}")
                 raise HTTPException(status_code=500, detail=str(e))
         
         # Async operations

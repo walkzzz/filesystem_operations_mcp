@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .file-explorer {
+            display: flex;
+            height: calc(100vh - 120px);
+        }
+        
+        .file-tree {
+            width: 250px;
+            border-right: 1px solid #ddd;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        
+        .file-list {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        
+        .tree-node {
+            padding: 0.25rem 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .tree-node:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .tree-node.selected {
+            background-color: #e3f2fd;
+            font-weight: bold;
+        }
+        
+        .tree-icon {
+            margin-right: 0.5rem;
+            color: #666;
+        }
+        
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        
+        .file-item:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .file-icon {
+            margin-right: 1rem;
+            width: 24px;
+            text-align: center;
+        }
+        
+        .file-info {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        
+        .file-details {
+            color: #666;
+            font-size: 0.875rem;
+        }
+        
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .toolbar {
+            padding: 1rem;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        .breadcrumb {
+            flex: 1;
+            font-size: 0.875rem;
+            color: #666;
+        }
+        
+        .breadcrumb-item {
+            cursor: pointer;
+        }
+        
+        .breadcrumb-item:hover {
+            color: #007bff;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 2rem;
+            color: #dc3545;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1><i class="fas fa-folder-open"></i> 文件管理器</h1>
+                <div class="header-stats">
+                    <span class="stat" id="connection-status">
+                        <i class="fas fa-circle text-green"></i>
+                        已连接
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="app-nav">
+            <ul class="nav-list">
+                <li><a href="/" class="nav-link"><i class="fas fa-home"></i> 仪表板</a></li>
+                <li><a href="/file-explorer" class="nav-link active"><i class="fas fa-folder"></i> 文件管理</a></li>
+                <li><a href="/operations" class="nav-link"><i class="fas fa-cogs"></i> 操作中心</a></li>
+                <li><a href="/system-info" class="nav-link"><i class="fas fa-info-circle"></i> 系统信息</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="refreshCurrentPath()">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+                <button class="btn btn-secondary" onclick="goUp()">
+                    <i class="fas fa-arrow-up"></i> 上级目录
+                </button>
+                <button class="btn btn-success" onclick="createNewFolder()">
+                    <i class="fas fa-folder-plus"></i> 新建文件夹
+                </button>
+                <button class="btn btn-info" onclick="createNewFile()">
+                    <i class="fas fa-file-plus"></i> 新建文件
+                </button>
+                
+                <div class="breadcrumb" id="breadcrumb">
+                    <span class="breadcrumb-item" onclick="navigateToPath('C:\\')" title="点击导航到此位置">C:\</span>
+                </div>
+            </div>
+
+            <!-- File Explorer -->
+            <div class="file-explorer">
+                <!-- File Tree -->
+                <div class="file-tree">
+                    <h3>目录树</h3>
+                    <div id="file-tree" class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> 正在加载...
+                    </div>
+                </div>
+
+                <!-- File List -->
+                <div class="file-list">
+                    <div id="file-list" class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> 正在加载文件列表...
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- File Operations Modal -->
+    <div class="modal" id="fileOperationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">文件操作</h3>
+                <button class="close-btn" onclick="closeFileModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/websocket.js"></script>
+    <script>
+        // File Explorer specific JavaScript
+        let currentPath = 'C:\\';
+        let mcpInterface;
+
+        // Initialize file explorer
+        document.addEventListener('DOMContentLoaded', function() {
+            // 等待MCPWebInterface类加载完成
+            if (typeof MCPWebInterface === 'undefined') {
+                setTimeout(function() {
+                    initializeFileExplorer();
+                }, 500);
+            } else {
+                initializeFileExplorer();
+            }
+        });
+        
+        function initializeFileExplorer() {
+            try {
+                mcpInterface = new MCPWebInterface();
+                loadDirectoryTree();
+                loadFileList(currentPath);
+            } catch (error) {
+                console.error('初始化文件管理器失败:', error);
+                // 如果MCPWebInterface不可用，使用基本的API调用
+                mcpInterface = {
+                    executeOperation: async function(toolName, args) {
+                        console.log('执行操作:', toolName, args);
+                        const response = await fetch('/api/tools/execute', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                tool_name: toolName,
+                                arguments: args
+                            })
+                        });
+                        return await response.json();
+                    }
+                };
+                loadDirectoryTree();
+                loadFileList(currentPath);
+            }
+        }
+
+        async function loadDirectoryTree() {
+            try {
+                const treeElement = document.getElementById('file-tree');
+                
+                // Load root drives first
+                const drives = ['C:\\', 'D:\\', 'E:\\'];
+                let treeHTML = '';
+                
+                for (const drive of drives) {
+                    treeHTML += `
+                        <div class="tree-node" onclick="selectTreeNode('${drive}', this)">
+                            <i class="fas fa-hdd tree-icon"></i>
+                            ${drive}
+                        </div>
+                    `;
+                }
+                
+                treeElement.innerHTML = treeHTML;
+            } catch (error) {
+                document.getElementById('file-tree').innerHTML = 
+                    '<div class="error"><i class="fas fa-exclamation-triangle"></i> 加载目录树失败</div>';
+            }
+        }
+
+        async function loadFileList(path) {
+            try {
+                const listElement = document.getElementById('file-list');
+                listElement.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> 正在加载...</div>';
+                
+                // Call MCP tool to list directory contents
+                const result = await mcpInterface.executeOperation('dir_list', {
+                    path: path,
+                    include_hidden: false,
+                    detailed: true
+                });
+                
+                if (result.success) {
+                    currentPath = path;
+                    updateBreadcrumb(path);
+                    displayFileList(result.data.contents || []);
+                } else {
+                    listElement.innerHTML = `<div class="error"><i class="fas fa-exclamation-triangle"></i> ${result.message}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('file-list').innerHTML = 
+                    '<div class="error"><i class="fas fa-exclamation-triangle"></i> 加载文件列表失败</div>';
+            }
+        }
+
+        function displayFileList(contents) {
+            const listElement = document.getElementById('file-list');
+            
+            if (!contents || contents.length === 0) {
+                listElement.innerHTML = '<div class="empty"><i class="fas fa-folder-open"></i> 目录为空</div>';
+                return;
+            }
+            
+            let listHTML = '';
+            
+            // Sort contents: directories first, then files
+            const sorted = contents.sort((a, b) => {
+                if (a.type === 'directory' && b.type !== 'directory') return -1;
+                if (a.type !== 'directory' && b.type === 'directory') return 1;
+                return a.name.localeCompare(b.name);
+            });
+            
+            for (const item of sorted) {
+                const icon = item.type === 'directory' ? 'fas fa-folder' : 'fas fa-file';
+                const size = item.type === 'directory' ? '-' : formatFileSize(item.size || 0);
+                const modified = item.modified ? new Date(item.modified).toLocaleString('zh-CN') : '-';
+                
+                listHTML += `
+                    <div class="file-item" onclick="handleFileClick('${item.name}', '${item.type}')" 
+                         oncontextmenu="showFileContextMenu(event, '${item.name}', '${item.type}')">
+                        <div class="file-icon">
+                            <i class="${icon}"></i>
+                        </div>
+                        <div class="file-info">
+                            <div class="file-name">${item.name}</div>
+                            <div class="file-details">大小: ${size} | 修改时间: ${modified}</div>
+                        </div>
+                        <div class="file-actions">
+                            <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); renameFile('${item.name}')" title="重命名">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); deleteFile('${item.name}')" title="删除">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            listElement.innerHTML = listHTML;
+        }
+
+        function handleFileClick(name, type) {
+            if (type === 'directory') {
+                const newPath = currentPath.endsWith('\\') ? currentPath + name : currentPath + '\\' + name;
+                loadFileList(newPath);
+            } else {
+                // Handle file click - could open file info or download
+                showFileInfo(name);
+            }
+        }
+
+        function selectTreeNode(path, element) {
+            // Remove previous selection
+            document.querySelectorAll('.tree-node').forEach(node => {
+                node.classList.remove('selected');
+            });
+            
+            // Select current node
+            element.classList.add('selected');
+            
+            // Load directory contents
+            loadFileList(path);
+        }
+
+        function updateBreadcrumb(path) {
+            const breadcrumb = document.getElementById('breadcrumb');
+            const parts = path.split('\\').filter(part => part);
+            
+            let breadcrumbHTML = '';
+            let currentPathPart = '';
+            
+            for (let i = 0; i < parts.length; i++) {
+                currentPathPart += parts[i] + '\\';
+                breadcrumbHTML += `
+                    <span class="breadcrumb-item" onclick="navigateToPath('${currentPathPart}')" title="点击导航到此位置">
+                        ${parts[i]}\\
+                    </span>
+                `;
+            }
+            
+            breadcrumb.innerHTML = breadcrumbHTML || '<span class="breadcrumb-item">根目录</span>';
+        }
+
+        function navigateToPath(path) {
+            loadFileList(path);
+        }
+
+        function refreshCurrentPath() {
+            loadFileList(currentPath);
+        }
+
+        function goUp() {
+            if (currentPath === 'C:\\') return;
+            
+            const parts = currentPath.split('\\').filter(part => part);
+            if (parts.length > 1) {
+                parts.pop();
+                const parentPath = parts.join('\\') + '\\';
+                loadFileList(parentPath);
+            } else {
+                loadFileList('C:\\');
+            }
+        }
+
+        async function createNewFolder() {
+            const name = prompt('请输入文件夹名称:');
+            if (!name) return;
+            
+            try {
+                const newPath = currentPath.endsWith('\\') ? currentPath + name : currentPath + '\\' + name;
+                const result = await mcpInterface.executeOperation('dir_create', {
+                    path: newPath,
+                    parents: true
+                });
+                
+                if (result.success) {
+                    refreshCurrentPath();
+                    alert('文件夹创建成功');
+                } else {
+                    alert('创建文件夹失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('创建文件夹失败: ' + error.message);
+            }
+        }
+
+        async function createNewFile() {
+            const name = prompt('请输入文件名称:');
+            if (!name) return;
+            
+            try {
+                const newPath = currentPath.endsWith('\\') ? currentPath + name : currentPath + '\\' + name;
+                const result = await mcpInterface.executeOperation('file_create', {
+                    path: newPath,
+                    content: '',
+                    exist_ok: false
+                });
+                
+                if (result.success) {
+                    refreshCurrentPath();
+                    alert('文件创建成功');
+                } else {
+                    alert('创建文件失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('创建文件失败: ' + error.message);
+            }
+        }
+
+        async function deleteFile(name) {
+            if (!confirm(`确定要删除 "${name}" 吗？`)) return;
+            
+            try {
+                const filePath = currentPath.endsWith('\\') ? currentPath + name : currentPath + '\\' + name;
+                const result = await mcpInterface.executeOperation('file_delete', {
+                    path: filePath,
+                    use_recycle_bin: true
+                });
+                
+                if (result.success) {
+                    refreshCurrentPath();
+                    alert('删除成功');
+                } else {
+                    alert('删除失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('删除失败: ' + error.message);
+            }
+        }
+
+        async function renameFile(oldName) {
+            const newName = prompt('请输入新名称:', oldName);
+            if (!newName || newName === oldName) return;
+            
+            try {
+                const oldPath = currentPath.endsWith('\\') ? currentPath + oldName : currentPath + '\\' + oldName;
+                const newPath = currentPath.endsWith('\\') ? currentPath + newName : currentPath + '\\' + newName;
+                
+                const result = await mcpInterface.executeOperation('file_move', {
+                    source: oldPath,
+                    destination: newPath
+                });
+                
+                if (result.success) {
+                    refreshCurrentPath();
+                    alert('重命名成功');
+                } else {
+                    alert('重命名失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('重命名失败: ' + error.message);
+            }
+        }
+
+        async function showFileInfo(name) {
+            try {
+                const filePath = currentPath.endsWith('\\') ? currentPath + name : currentPath + '\\' + name;
+                const result = await mcpInterface.executeOperation('file_info', {
+                    path: filePath
+                });
+                
+                if (result.success) {
+                    const info = result.data.file_info;
+                    const additional = result.data.additional_info;
+                    
+                    const content = `
+                        <div class="form-group">
+                            <h4>文件信息</h4>
+                            <p><strong>名称:</strong> ${name}</p>
+                            <p><strong>路径:</strong> ${info.path}</p>
+                            <p><strong>大小:</strong> ${formatFileSize(info.size)}</p>
+                            <p><strong>修改时间:</strong> ${new Date(info.modified_time).toLocaleString('zh-CN')}</p>
+                            <p><strong>创建时间:</strong> ${new Date(info.created_time).toLocaleString('zh-CN')}</p>
+                            <p><strong>访问时间:</strong> ${new Date(info.accessed_time).toLocaleString('zh-CN')}</p>
+                            ${additional.file_extension ? `<p><strong>扩展名:</strong> ${additional.file_extension}</p>` : ''}
+                        </div>
+                        <div class="form-group">
+                            <button class="btn btn-secondary" onclick="closeFileModal()">关闭</button>
+                        </div>
+                    `;
+                    
+                    showFileModal('文件信息 - ' + name, content);
+                } else {
+                    alert('获取文件信息失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('获取文件信息失败: ' + error.message);
+            }
+        }
+
+        function showFileModal(title, content) {
+            const modal = document.getElementById('fileOperationModal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            
+            modalTitle.textContent = title;
+            modalBody.innerHTML = content;
+            modal.style.display = 'block';
+        }
+
+        function closeFileModal() {
+            const modal = document.getElementById('fileOperationModal');
+            modal.style.display = 'none';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function showFileContextMenu(event, name, type) {
+            event.preventDefault();
+            // Could implement context menu here
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', (event) => {
+            const modal = document.getElementById('fileOperationModal');
+            if (event.target === modal) {
+                closeFileModal();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -44,7 +44,7 @@ class WebSocketHandler:
                     await self._handle_tool_execution(websocket, message)
                 elif message.get("type") == "get_progress":
                     await self._handle_progress_request(websocket, message)
-                elif message.get("type") == "cancel_operation"):
+                elif message.get("type") == "cancel_operation":
                     await self._handle_cancel_operation(websocket, message)
                 else:
                     await websocket.send_text(json.dumps({

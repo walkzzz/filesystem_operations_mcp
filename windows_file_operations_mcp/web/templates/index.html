@@ -1,11 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }}</title>
-    <link rel="stylesheet" href="/static/css/main.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/main.css?v=3">
+    <!-- 多个FontAwesome CDN备用源 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" id="fontawesome-cdn1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" crossorigin="anonymous" id="fontawesome-cdn2">
+    <link rel="stylesheet" href="https://unpkg.com/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" crossorigin="anonymous" id="fontawesome-cdn3">
+    <!-- 本地备用FontAwesome文件 -->
+    <link rel="stylesheet" href="/static/css/fontawesome-fallback.css" id="fontawesome-local">
+    <style>
+        /* 简化的图标备用系统 */
+        .action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+            position: relative;
+        }
+        
+        .action-btn .fas {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+        
+        /* 备用图标始终存在但默认隐藏 */
+        .btn-icon-fallback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -70%);
+            font-size: 2rem;
+            display: none;
+        }
+        
+        /* FontAwesome失败时的备用显示 */
+        body.fontawesome-fallback .action-btn .fas {
+            display: none !important;
+        }
+        
+        body.fontawesome-fallback .btn-icon-fallback {
+            display: block !important;
+        }
+        
+        /* 确保正常情况下只显示FontAwesome */
+        body:not(.fontawesome-fallback) .btn-icon-fallback {
+            display: none !important;
+        }
+    </style>
 </head>
 <body>
     <div class="app-container">
@@ -16,11 +61,11 @@
                 <div class="header-stats">
                     <span class="stat">
                         <i class="fas fa-tools"></i>
-                        {{ server_info.tool_count }} Tools
+                        {{ server_info.tool_count }} 个工具
                     </span>
                     <span class="stat" id="connection-status">
                         <i class="fas fa-circle text-green"></i>
-                        Connected
+                        已连接
                     </span>
                 </div>
             </div>
@@ -29,10 +74,10 @@
         <!-- Navigation -->
         <nav class="app-nav">
             <ul class="nav-list">
-                <li><a href="/" class="nav-link active"><i class="fas fa-home"></i> Dashboard</a></li>
-                <li><a href="/file-explorer" class="nav-link"><i class="fas fa-folder"></i> File Explorer</a></li>
-                <li><a href="/operations" class="nav-link"><i class="fas fa-cogs"></i> Operations</a></li>
-                <li><a href="/system-info" class="nav-link"><i class="fas fa-info-circle"></i> System Info</a></li>
+                <li><a href="/" class="nav-link active"><i class="fas fa-home"></i> 仪表板</a></li>
+                <li><a href="/file-explorer" class="nav-link"><i class="fas fa-folder"></i> 文件管理</a></li>
+                <li><a href="/operations" class="nav-link"><i class="fas fa-cogs"></i> 操作中心</a></li>
+                <li><a href="/system-info" class="nav-link"><i class="fas fa-info-circle"></i> 系统信息</a></li>
             </ul>
         </nav>
 
@@ -41,51 +86,55 @@
             <div class="main-content">
                 <!-- Quick Actions -->
                 <section class="quick-actions">
-                    <h2>Quick Actions</h2>
+                    <h2>快速操作</h2>
                     <div class="action-grid">
                         <button class="action-btn" onclick="showFileOperations()">
                             <i class="fas fa-file-plus"></i>
-                            File Operations
+                            <span class="btn-icon-fallback">📄</span>
+                            文件操作
                         </button>
                         <button class="action-btn" onclick="showDirectoryOperations()">
                             <i class="fas fa-folder-plus"></i>
-                            Directory Operations
+                            <span class="btn-icon-fallback">📁</span>
+                            目录操作
                         </button>
                         <button class="action-btn" onclick="showSystemMonitor()">
                             <i class="fas fa-chart-line"></i>
-                            System Monitor
+                            <span class="btn-icon-fallback">📊</span>
+                            系统监控
                         </button>
                         <button class="action-btn" onclick="showSafetySettings()">
                             <i class="fas fa-shield-alt"></i>
-                            Safety Settings
+                            <span class="btn-icon-fallback">🛡️</span>
+                            安全设置
                         </button>
                     </div>
                 </section>
 
                 <!-- Server Status -->
                 <section class="server-status">
-                    <h2>Server Status</h2>
+                    <h2>服务器状态</h2>
                     <div class="status-grid">
                         <div class="status-card">
-                            <h3>Safety Mode</h3>
+                            <h3>安全模式</h3>
                             <p class="status-value" id="safety-mode">
                                 {% if server_info.safety_status.strict_mode %}
-                                    <span class="text-green"><i class="fas fa-check-circle"></i> Strict</span>
+                                    <span class="text-green"><i class="fas fa-check-circle"></i> 严格</span>
                                 {% else %}
-                                    <span class="text-yellow"><i class="fas fa-exclamation-triangle"></i> Relaxed</span>
+                                    <span class="text-yellow"><i class="fas fa-exclamation-triangle"></i> 宽松</span>
                                 {% endif %}
                             </p>
                         </div>
                         <div class="status-card">
-                            <h3>Available Tools</h3>
+                            <h3>可用工具</h3>
                             <p class="status-value">{{ server_info.tool_count }}</p>
                         </div>
                         <div class="status-card">
-                            <h3>Blocked Paths</h3>
+                            <h3>阻止路径</h3>
                             <p class="status-value">{{ server_info.safety_status.blocked_paths_count }}</p>
                         </div>
                         <div class="status-card">
-                            <h3>Active Operations</h3>
+                            <h3>活动操作</h3>
                             <p class="status-value" id="active-operations">0</p>
                         </div>
                     </div>
@@ -93,9 +142,9 @@
 
                 <!-- Recent Activity -->
                 <section class="recent-activity">
-                    <h2>Recent Activity</h2>
+                    <h2>最近活动</h2>
                     <div class="activity-log" id="activity-log">
-                        <p class="no-activity">No recent activity</p>
+                        <p class="no-activity">无最近活动</p>
                     </div>
                 </section>
             </div>
@@ -106,7 +155,7 @@
     <div class="modal" id="operationModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 id="modal-title">Operation</h3>
+                <h3 id="modal-title">操作</h3>
                 <button class="close-btn" onclick="closeModal()">&times;</button>
             </div>
             <div class="modal-body" id="modal-body">
@@ -117,5 +166,63 @@
 
     <script src="/static/js/main.js"></script>
     <script src="/static/js/websocket.js"></script>
+    <script>
+        // 强化的FontAwesome检测和备用图标系统
+        document.addEventListener('DOMContentLoaded', function() {
+            var checkAttempts = 0;
+            var maxAttempts = 5;
+            var checkInterval = 200;
+            
+            function checkFontAwesome() {
+                checkAttempts++;
+                
+                // 创建测试元素检查FontAwesome
+                var testElement = document.createElement('i');
+                testElement.className = 'fas fa-home';
+                testElement.style.cssText = 'position:absolute;left:-9999px;visibility:hidden;';
+                document.body.appendChild(testElement);
+                
+                var computedStyle = window.getComputedStyle(testElement, ':before');
+                var content = computedStyle.getPropertyValue('content');
+                var fontFamily = computedStyle.getPropertyValue('font-family');
+                
+                // 检查是否成功加载FontAwesome
+                var isLoaded = content && content !== 'none' && content !== '""' && 
+                              (fontFamily.includes('Font Awesome') || fontFamily.includes('FontAwesome'));
+                
+                document.body.removeChild(testElement);
+                
+                if (isLoaded) {
+                    console.log('FontAwesome已成功加载');
+                    // 确保备用图标被隐藏
+                    document.body.classList.remove('fontawesome-fallback');
+                } else if (checkAttempts >= maxAttempts) {
+                    console.log('FontAwesome加载失败，启用备用图标系统');
+                    document.body.classList.add('fontawesome-fallback');
+                    // 强制显示emoji备用图标
+                    enableEmojiIcons();
+                } else {
+                    // 继续检查
+                    setTimeout(checkFontAwesome, checkInterval);
+                }
+            }
+            
+            function enableEmojiIcons() {
+                // 直接在按钮中显示emoji图标
+                var buttons = document.querySelectorAll('.action-btn');
+                buttons.forEach(function(button, index) {
+                    var emojis = ['📄', '📁', '📊', '🛡️'];
+                    var text = button.textContent.trim();
+                    
+                    // 清除现有内容并重新构建
+                    button.innerHTML = '<span style="font-size: 2rem; margin-bottom: 8px;">' + 
+                                      emojis[index] + '</span><br>' + text;
+                });
+            }
+            
+            // 立即开始检查
+            setTimeout(checkFontAwesome, 100);
+        });
+    </script>
 </body>
 </html>

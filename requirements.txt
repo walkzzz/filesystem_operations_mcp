@@ -15,16 +15,6 @@ websockets>=12.0
 starlette>=0.27.0
 jinja2>=3.1.2
 
-# Additional utilities
-pathlib>=1.0.1
-asyncio
-hashlib
-datetime
-json
-logging
-os
-re
-uuid
-dataclasses
-enum
-time
+# Additional utilities (pathlib is deprecated standalone package)
+# Note: asyncio, hashlib, datetime, json, logging, os, re, uuid, dataclasses, enum, time
+# are built-in Python modules and should not be in requirements.txt

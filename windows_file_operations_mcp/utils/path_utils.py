@@ -19,8 +19,8 @@ class PathValidator:
         'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9'
     }
     
-    # Windows invalid characters
-    INVALID_CHARS = r'[<>:"|?*\x00-\x1f]'
+    # Windows invalid characters (excluding colon for drive letters)
+    INVALID_CHARS = r'[<>"|?*\x00-\x1f]'
     
     # System directories to protect
     PROTECTED_DIRS = {
@@ -52,9 +52,18 @@ class PathValidator:
             if len(path_str) > 260:
                 return False, "Path exceeds maximum length (260 characters)"
             
-            # Check for invalid characters
-            if re.search(cls.INVALID_CHARS, path_str):
-                return False, "Path contains invalid characters"
+            # Check for invalid characters (special handling for Windows drive letters)
+            # Allow colon only after a single letter at the beginning (drive letter)
+            if len(path_str) >= 2 and path_str[1] == ':' and path_str[0].isalpha():
+                # This is a Windows drive letter, check the rest of the path
+                rest_of_path = path_str[2:]
+                if re.search(cls.INVALID_CHARS, rest_of_path):
+                    return False, "Path contains invalid characters"
+            else:
+                # No drive letter, check entire path including colon
+                invalid_chars_with_colon = r'[<>:"|?*\x00-\x1f]'
+                if re.search(invalid_chars_with_colon, path_str):
+                    return False, "Path contains invalid characters"
             
             # Check for reserved names
             path_obj = Path(path_str)
